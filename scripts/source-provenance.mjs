@@ -10,12 +10,19 @@ export const sourceKinds = [
 
 const sourceHosts = {
   'Scenario reference': new Set(['ai-2027.com', 'blog.aifutures.org', 'lesswrong.com']),
-  'Government source': new Set(['aisi.gov.uk', 'bis.gov', 'cisa.gov', 'nist.gov']),
+  'Government source': new Set(['aisi.gov.uk', 'bacs.admin.ch', 'bis.gov', 'cisa.gov', 'nist.gov']),
   'Independent research': new Set(['artificialanalysis.ai', 'arcprize.org', 'epoch.ai', 'metr.org', 'transluce.org', 'vals.ai']),
   'News reporting': new Set(['apnews.com', 'ft.com', 'reuters.com', 'theverge.com']),
   'Research paper': new Set(['arxiv.org']),
-  'First-party': new Set(['about.fb.com', 'alibabacloud.com', 'anthropic.com', 'api-docs.deepseek.com', 'blog.google', 'data.alibabagroup.com', 'deepmind.google', 'deploymentsafety.openai.com', 'huggingface.co', 'investor.nvidia.com', 'investors.danaher.com', 'kimi.com', 'longcat.ai', 'nebius.com', 'news.samsung.com', 'nvidianews.nvidia.com', 'openai.com', 'research.meta.ai', 'research.nvidia.com', 'thinkingmachines.ai'])
+  'First-party': new Set(['about.fb.com', 'alibabacloud.com', 'anthropic.com', 'api-docs.deepseek.com', 'blog.google', 'data.alibabagroup.com', 'deepmind.google', 'deploymentsafety.openai.com', 'huggingface.co', 'investor.nvidia.com', 'investors.danaher.com', 'kimi.com', 'longcat.ai', 'nebius.com', 'news.samsung.com', 'noeri.ai', 'nvidianews.nvidia.com', 'openai.com', 'research.meta.ai', 'research.nvidia.com', 'thinkingmachines.ai', 'z.ai'])
 };
+
+const sourceUrlKinds = new Map([
+  [
+    'https://storage.googleapis.com/deepmind-media/papers/hfe_tech_paper.pdf',
+    'First-party'
+  ]
+]);
 
 const movedSourceUrls = new Map([
   [
@@ -30,7 +37,10 @@ export function resolveSourceUrl(url) {
 
 export function describeSource(url) {
   try {
-    const host = new URL(url).hostname.replace(/^www\./, '');
+    const parsedUrl = new URL(url);
+    const exactKind = sourceUrlKinds.get(parsedUrl.href);
+    if (exactKind) return exactKind;
+    const host = parsedUrl.hostname.replace(/^www\./, '');
     return Object.entries(sourceHosts).find(([, hosts]) => hosts.has(host))?.[0] || 'Other source';
   } catch {
     return 'Other source';
