@@ -237,6 +237,8 @@ if (updatesBuffer) {
           'tabindex="-1"',
           `aria-labelledby="update-title-${latest.date}"`,
           `<h3 id="update-title-${latest.date}">`,
+          `<a class="source-jump" href="#sources-${latest.date}">${latest.sources.length} sources <span aria-hidden="true">↓</span></a>`,
+          `<div id="sources-${latest.date}" class="sources" aria-label="Sources">`,
           'Latest published summary;',
           '<div id="tracks" class="tracks" aria-busy="false">',
           '<div id="history" aria-busy="false">',
@@ -263,6 +265,9 @@ if (updatesBuffer) {
         const fallbackSourceKinds = (html.match(/class="source-kind"/g) || []).length;
         if (fallbackSourceKinds !== latest.sources.length) {
           fail('static fallback must label every latest-assessment source');
+        }
+        if ((html.match(/class="source-jump"/g) || []).length !== 1) {
+          fail('static fallback must expose one direct link to the latest sources');
         }
       }
 
