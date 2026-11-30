@@ -77,6 +77,10 @@ function formatAssessmentDate(date) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
 }
 
+function formatSourceCount(count) {
+  return `${count} ${count === 1 ? 'source' : 'sources'}`;
+}
+
 function renderFreshness(date) {
   const now = new Date();
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
@@ -247,7 +251,7 @@ function focusHistoryLink(event) {
 
 function renderUpdateContent(update) {
   return `${update.body.split('\n\n').map(p => `<p>${escapeHtml(p)}</p>`).join('')}
-    <div class="sources" aria-label="Sources">${update.sources.map(s => {
+    <div id="sources-${escapeHtml(update.date)}" class="sources" aria-label="Sources">${update.sources.map(s => {
       return `<a href="${escapeHtml(safeSourceUrl(s.url))}" target="_blank" rel="noreferrer"><span class="source-kind">${escapeHtml(s.kind)}</span><span>${escapeHtml(s.title)}<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in new tab)</span></span></a>`;
     }).join('')}</div>`;
 }
@@ -292,7 +296,7 @@ function renderUpdates(data) {
 
   $('updates').innerHTML = data.map((update, index) => `
     <article id="update-${escapeHtml(update.date)}" class="update ${index ? '' : 'latest'}" tabindex="-1" aria-labelledby="update-title-${escapeHtml(update.date)}">
-      <div class="update-meta"><time datetime="${escapeHtml(update.date)}">${escapeHtml(update.date)}</time><span>${index ? 'Archive' : 'Latest signal'}</span></div>
+      <div class="update-meta"><time datetime="${escapeHtml(update.date)}">${escapeHtml(update.date)}</time><span>${index ? 'Archive' : 'Latest signal'}</span>${index ? '' : `<a class="source-jump" href="#sources-${escapeHtml(update.date)}">${escapeHtml(formatSourceCount(update.sources.length))} <span aria-hidden="true">↓</span></a>`}</div>
       ${index
         ? `<details class="update-details"><summary><h3 id="update-title-${escapeHtml(update.date)}">${escapeHtml(update.title)}</h3></summary><div class="update-details-body">${renderUpdateContent(update)}</div></details>`
         : `<div><h3 id="update-title-${escapeHtml(update.date)}">${escapeHtml(update.title)}</h3>${renderUpdateContent(update)}</div>`}
