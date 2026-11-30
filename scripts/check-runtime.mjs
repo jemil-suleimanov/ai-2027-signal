@@ -197,6 +197,11 @@ const latestMarkup = element(success, 'updates').innerHTML.match(/<article[^>]+c
 assert.doesNotMatch(latestMarkup, /class="update-details"/);
 assert.equal(occurrences(element(success, 'updates').innerHTML, 'class="source-kind"'), sourceCount);
 assert.equal(occurrences(element(success, 'updates').innerHTML, ' (opens in new tab)'), sourceCount);
+assert.equal(occurrences(element(success, 'updates').innerHTML, 'class="source-jump"'), 1);
+assert.match(latestMarkup, new RegExp(`href="#sources-${latest.date}">${latest.sources.length} sources`));
+for (const update of publishedUpdates) {
+  assert.match(element(success, 'updates').innerHTML, new RegExp(`id="sources-${update.date}"`));
+}
 
 const latestOnlyResponse = {
   ok: true,
