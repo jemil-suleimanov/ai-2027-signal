@@ -119,6 +119,11 @@ footer {
   outline-offset: 4px;
 }
 
+.sources:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 8px;
+}
+
 .update-details summary {
   cursor: pointer;
   list-style-position: outside;
