@@ -251,7 +251,7 @@ function focusHistoryLink(event) {
 
 function renderUpdateContent(update) {
   return `${update.body.split('\n\n').map(p => `<p>${escapeHtml(p)}</p>`).join('')}
-    <div id="sources-${escapeHtml(update.date)}" class="sources" aria-label="Sources">${update.sources.map(s => {
+    <div id="sources-${escapeHtml(update.date)}" class="sources" tabindex="-1" aria-label="Sources">${update.sources.map(s => {
       return `<a href="${escapeHtml(safeSourceUrl(s.url))}" target="_blank" rel="noreferrer"><span class="source-kind">${escapeHtml(s.kind)}</span><span>${escapeHtml(s.title)}<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in new tab)</span></span></a>`;
     }).join('')}</div>`;
 }
