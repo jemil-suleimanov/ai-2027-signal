@@ -238,7 +238,7 @@ if (updatesBuffer) {
           `aria-labelledby="update-title-${latest.date}"`,
           `<h3 id="update-title-${latest.date}">`,
           `<a class="source-jump" href="#sources-${latest.date}">${latest.sources.length} sources <span aria-hidden="true">↓</span></a>`,
-          `<div id="sources-${latest.date}" class="sources" aria-label="Sources">`,
+          `<div id="sources-${latest.date}" class="sources" tabindex="-1" aria-label="Sources">`,
           'Latest published summary;',
           '<div id="tracks" class="tracks" aria-busy="false">',
           '<div id="history" aria-busy="false">',
