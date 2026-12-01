@@ -190,7 +190,7 @@ for (const key of ['capabilities', 'automation', 'compute', 'geopolitics']) {
 }
 assert.equal(occurrences(element(success, 'updates').innerHTML, 'class="update '), publishedUpdates.length);
 assert.equal(occurrences(element(success, 'updates').innerHTML, 'aria-labelledby="update-title-'), publishedUpdates.length);
-assert.equal(occurrences(element(success, 'updates').innerHTML, 'tabindex="-1"'), publishedUpdates.length);
+assert.equal(occurrences(element(success, 'updates').innerHTML, 'tabindex="-1"'), publishedUpdates.length * 2);
 assert.equal(occurrences(element(success, 'updates').innerHTML, 'class="update-details"'), publishedUpdates.length - 1);
 assert.equal(occurrences(element(success, 'updates').innerHTML, '<summary>'), publishedUpdates.length - 1);
 const latestMarkup = element(success, 'updates').innerHTML.match(/<article[^>]+class="update latest"[\s\S]*?<\/article>/)?.[0] ?? '';
@@ -200,7 +200,7 @@ assert.equal(occurrences(element(success, 'updates').innerHTML, ' (opens in new 
 assert.equal(occurrences(element(success, 'updates').innerHTML, 'class="source-jump"'), 1);
 assert.match(latestMarkup, new RegExp(`href="#sources-${latest.date}">${latest.sources.length} sources`));
 for (const update of publishedUpdates) {
-  assert.match(element(success, 'updates').innerHTML, new RegExp(`id="sources-${update.date}"`));
+  assert.match(element(success, 'updates').innerHTML, new RegExp(`id="sources-${update.date}" class="sources" tabindex="-1" aria-label="Sources"`));
 }
 
 const latestOnlyResponse = {
