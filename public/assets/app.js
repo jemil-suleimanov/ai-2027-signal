@@ -208,10 +208,10 @@ function focusRequestedUpdate(hash = location.hash) {
   try {
     requestedUpdate = decodeURIComponent(hash.slice(1));
   } catch {}
-  if (!/^update-\d{4}-\d{2}-\d{2}$/.test(requestedUpdate)) return;
+  if (!/^update-\d{4}-\d{2}-\d{2}$/.test(requestedUpdate)) return false;
 
   const target = document.getElementById(requestedUpdate);
-  if (!target) return;
+  if (!target) return false;
   if (selectedHistoryUpdate && selectedHistoryUpdate !== requestedUpdate) {
     const previousDisclosure = document.getElementById(selectedHistoryUpdate)?.querySelector?.('details');
     if (previousDisclosure) previousDisclosure.open = false;
@@ -221,6 +221,34 @@ function focusRequestedUpdate(hash = location.hash) {
   selectedHistoryUpdate = requestedUpdate;
   target.focus({ preventScroll: true });
   target.scrollIntoView();
+  return true;
+}
+
+function focusRequestedSources(hash = location.hash) {
+  let requestedSources = '';
+  try {
+    requestedSources = decodeURIComponent(hash.slice(1));
+  } catch {}
+  if (!/^sources-\d{4}-\d{2}-\d{2}$/.test(requestedSources)) return false;
+
+  const target = document.getElementById(requestedSources);
+  const requestedUpdate = requestedSources.replace('sources-', 'update-');
+  const article = document.getElementById(requestedUpdate);
+  if (!target || !article) return false;
+  if (selectedHistoryUpdate && selectedHistoryUpdate !== requestedUpdate) {
+    const previousDisclosure = document.getElementById(selectedHistoryUpdate)?.querySelector?.('details');
+    if (previousDisclosure) previousDisclosure.open = false;
+  }
+  const disclosure = article.querySelector?.('details');
+  if (disclosure) disclosure.open = true;
+  selectedHistoryUpdate = requestedUpdate;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView();
+  return true;
+}
+
+function focusRequestedFragment(hash = location.hash) {
+  return focusRequestedUpdate(hash) || focusRequestedSources(hash);
 }
 
 function restoreHistoryIndex() {
@@ -233,7 +261,7 @@ function restoreHistoryIndex() {
 }
 
 function restoreHistoryNavigation() {
-  if (location.hash) focusRequestedUpdate();
+  if (location.hash) focusRequestedFragment();
   else restoreHistoryIndex();
 }
 
@@ -304,7 +332,7 @@ function renderUpdates(data) {
     </article>
   `).join('');
 
-  focusRequestedUpdate();
+  focusRequestedFragment();
 }
 
 async function loadUpdates() {
