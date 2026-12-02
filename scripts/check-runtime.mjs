@@ -59,7 +59,8 @@ class FakeElement {
 
 async function render(response, hash = '', now = `${publishedUpdates[0].date}T12:00:00Z`, fetchImpl = async () => response) {
   const updateIds = publishedUpdates.map(update => `update-${update.date}`);
-  const elements = new Map([...elementIds, ...updateIds].map(id => [id, new FakeElement()]));
+  const sourceIds = publishedUpdates.map(update => `sources-${update.date}`);
+  const elements = new Map([...elementIds, ...updateIds, ...sourceIds].map(id => [id, new FakeElement()]));
   for (const id of updateIds.slice(1)) elements.get(id).disclosure = { open: false };
   for (const id of ['score-note', 'tracks', 'history', 'updates']) {
     elements.get(id).setAttribute('aria-busy', 'true');
@@ -299,6 +300,21 @@ const deepLink = await render({
 assert.equal(element(deepLink, `update-${requestedDate}`).scrolledIntoView, true);
 assert.equal(element(deepLink, `update-${requestedDate}`).focused, true);
 assert.equal(element(deepLink, `update-${requestedDate}`).disclosure.open, true);
+
+const sourceDeepLink = await render({
+  ok: true,
+  status: 200,
+  json: async () => structuredClone(publishedUpdates)
+}, `#sources-${requestedDate}`);
+assert.equal(element(sourceDeepLink, `sources-${requestedDate}`).scrolledIntoView, true);
+assert.equal(element(sourceDeepLink, `sources-${requestedDate}`).focused, true);
+assert.equal(element(sourceDeepLink, `update-${requestedDate}`).disclosure.open, true);
+
+const latestSourceTarget = element(sourceDeepLink, `sources-${latest.date}`);
+sourceDeepLink.location.hash = `#sources-${latest.date}`;
+sourceDeepLink.listeners.get('hashchange')({ type: 'hashchange' });
+assert.equal(latestSourceTarget.scrolledIntoView, true);
+assert.equal(latestSourceTarget.focused, true);
 
 const subsequentDate = publishedUpdates[1].date;
 deepLink.location.hash = `#update-${subsequentDate}`;
