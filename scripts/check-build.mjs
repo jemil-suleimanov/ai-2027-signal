@@ -33,6 +33,16 @@ const robotsBuffer = await read('robots.txt');
 const stylesBuffer = await read('assets/styles.css');
 const resilienceBuffer = await read('assets/resilience.css');
 
+if (stylesBuffer) {
+  const styles = stylesBuffer.toString('utf8');
+  if (!styles.includes('html{scroll-behavior:auto}')) {
+    fail('same-page navigation must not impose animated scrolling');
+  }
+  if (styles.includes('html{scroll-behavior:smooth}')) {
+    fail('same-page navigation must not delay long evidence jumps');
+  }
+}
+
 function relativeLuminance(hex) {
   const channels = hex.slice(1).match(/../g).map(value => {
     const channel = Number.parseInt(value, 16) / 255;
