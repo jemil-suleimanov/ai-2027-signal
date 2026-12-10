@@ -14,7 +14,6 @@ jobs:
     steps:
       - name: Check out repo code
         uses: actions/checkout@v6
-      - run: 'checkout to ${{ github.ref }}'
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
