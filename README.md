@@ -28,6 +28,10 @@ Evidence URLs must use HTTPS and must not contain embedded credentials.
 
 Track scores use the same scale. Each claim needs a primary source where possible; secondary reporting is allowed only when the primary artifact is unavailable.
 
+## Source provenance
+
+The build labels each citation by its publisher type, not by whether the claim is true or independent. Publisher classifications use exact hosts in `scripts/source-provenance.mjs`; an unreviewed host remains visibly labeled `Other source`. Add a lookalike-host regression in `scripts/check-build.mjs` whenever a host is classified so a deceptive subdomain cannot inherit the label.
+
 ## Local development
 
 ```bash
