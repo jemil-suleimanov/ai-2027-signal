@@ -8,18 +8,22 @@ on:
       - opened
       - synchronize
       - reopened
+permissions:
+  contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Check out repo code
         uses: actions/checkout@v6
-      - run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - run: npm run check
-      - run: npm run build
+      - name: Check content and generated output
+        run: npm run check
+      - name: Build production site
+        run: npm run build
