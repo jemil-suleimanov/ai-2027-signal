@@ -18,15 +18,13 @@ npm run build
 Commit to `main`. GitHub Actions validates, builds, and deploys the site to GitHub Pages.
 Evidence URLs must use HTTPS and must not contain embedded credentials.
 
-## Score rubric
+## Score interpretation
 
-- `0–24`: materially behind the scenario
-- `25–44`: behind
-- `45–59`: mixed / broadly near
-- `60–74`: ahead
-- `75–100`: materially ahead
+The 0–100 score is an editorial alignment scale, not a probability or a measured quantity. `0` means no meaningful public alignment with the scenario, `50` means mixed or broadly near evidence, and `100` means very strong public alignment. These are directional anchors, not confidence intervals or mechanically enforced verdict bands.
 
-Track scores use the same scale. Each claim needs a primary source where possible; secondary reporting is allowed only when the primary artifact is unavailable.
+The four track scores are diagnostic inputs to the overall assessment; they are not automatically averaged. The verdict is selected alongside the score as a concise editorial summary rather than computed from fixed thresholds. Each weekly explanation must make the score, verdict, confidence and material counterevidence intelligible together.
+
+Each claim needs a primary source where possible; secondary reporting is allowed only when the primary artifact is unavailable.
 
 ## Source provenance
 
