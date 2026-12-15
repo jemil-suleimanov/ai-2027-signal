@@ -146,7 +146,8 @@ if (indexBuffer) {
     'The dated scenario milestone and the latest public evidence, side by side. Scores express editorial alignment, not probability.',
     'aria-labelledby="evidence-heading"',
     'Publisher labels describe provenance, not claim truth; the text distinguishes lab-reported claims, independent evidence and editorial inference.',
-    'aria-labelledby="method-heading"'
+    'aria-labelledby="method-heading"',
+    'Track scores inform the overall assessment but are not mechanically averaged, and the verdict is an editorial summary rather than a fixed score band.'
   ]) {
     if (!html.includes(requiredMarkup)) fail(`missing accessibility contract: ${requiredMarkup}`);
   }
