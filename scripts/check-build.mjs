@@ -479,14 +479,37 @@ try {
     }
   }
 
-  const credentialSource = lf.replace(firstSourceUrl, 'https://editor:secret@example.com/evidence');
+  const marker = 'synthetic-redaction-marker';
+  const credentialSource = lf.replace(firstSourceUrl, `https://fixture-user:${marker}@example.com/evidence`);
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), credentialSource);
   try {
     await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/check.mjs')]);
     fail('content validation must reject source URLs containing credentials');
   } catch (error) {
-    if (!String(error.stderr).includes('source URL must not contain credentials')) {
-      fail(`credential source regression failed unexpectedly: ${error.message}`);
+    if (error.code !== 1 || !String(error.stderr).includes(`${fixtureName}: source #1: source URL must not contain credentials`)) {
+      fail('credential source regression must report the assessment and citation position');
+    }
+    if (`${error.stdout}${error.stderr}`.includes(marker) || String(error.stderr).includes('fixture-user')) {
+      fail('credential source diagnostics must not echo credentials');
+    }
+  }
+
+  for (const [invalidUpdate, expectedMessage] of [
+    [lf.replace(firstSource, marker), 'source #1: invalid source entry'],
+    [lf.replace(firstSourceUrl, `not a URL ${marker}`), 'source #1: invalid source URL'],
+    [lf.replace(firstSourceUrl, `http://example.com/${marker}`), 'source #1: source URL must use HTTPS'],
+    [lf.replace(/^verdict:.*$/m, `verdict: ${marker}`), 'invalid verdict'],
+    [lf.replace(/^verdict:.*$/m, marker), 'malformed frontmatter at line ']
+  ]) {
+    await writeFile(join(fixtureRoot, 'content/updates', fixtureName), invalidUpdate);
+    try {
+      await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/check.mjs')]);
+      fail(`content validation must fail for: ${expectedMessage}`);
+    } catch (error) {
+      if (error.code !== 1 || !String(error.stderr).includes(`${fixtureName}: ${expectedMessage}`)) {
+        fail(`content validation must report: ${expectedMessage}`);
+      }
+      if (`${error.stdout}${error.stderr}`.includes(marker)) fail('validation diagnostics must not echo invalid content');
     }
   }
 

@@ -21,16 +21,17 @@ function parseFrontmatter(text, file) {
   }
 
   const meta = {};
-  for (const line of match[1].split(/\r?\n/).filter(Boolean)) {
+  for (const [index, line] of match[1].split(/\r?\n/).entries()) {
+    if (!line) continue;
     const separator = line.indexOf(':');
     if (separator < 1) {
-      fail(file, `malformed frontmatter line: ${line}`);
+      fail(file, `malformed frontmatter at line ${index + 2}`);
       continue;
     }
 
     const key = line.slice(0, separator).trim();
     const value = line.slice(separator + 1).trim();
-    if (Object.hasOwn(meta, key)) fail(file, `duplicate ${key} field`);
+    if (Object.hasOwn(meta, key)) fail(file, `duplicate frontmatter field at line ${index + 2}`);
     meta[key] = value;
   }
 
@@ -51,27 +52,29 @@ function validateSources(value, file) {
   }
 
   const seenUrls = new Set();
-  for (const source of sources) {
+  for (const [index, source] of sources.entries()) {
+    // Report the citation position, never a URL or title that may contain private data.
+    const sourceLocation = `source #${index + 1}`;
     const separator = source.lastIndexOf('|');
     const title = source.slice(0, separator).trim();
     const rawUrl = separator >= 0 ? source.slice(separator + 1).trim() : '';
 
     if (!title || !rawUrl) {
-      fail(file, `invalid source entry: ${source}`);
+      fail(file, `${sourceLocation}: invalid source entry (expected title|URL)`);
       continue;
     }
 
     let normalizedUrl = '';
     try {
       const url = new URL(rawUrl);
-      if (url.protocol !== 'https:') fail(file, `source URL must use HTTPS: ${rawUrl}`);
-      else if (url.username || url.password) fail(file, `source URL must not contain credentials: ${rawUrl}`);
+      if (url.protocol !== 'https:') fail(file, `${sourceLocation}: source URL must use HTTPS`);
+      else if (url.username || url.password) fail(file, `${sourceLocation}: source URL must not contain credentials`);
       else normalizedUrl = url.href;
     } catch {
-      fail(file, `invalid source URL: ${rawUrl}`);
+      fail(file, `${sourceLocation}: invalid source URL`);
     }
 
-    if (normalizedUrl && seenUrls.has(normalizedUrl)) fail(file, `duplicate source URL: ${rawUrl}`);
+    if (normalizedUrl && seenUrls.has(normalizedUrl)) fail(file, `${sourceLocation}: duplicate source URL`);
     if (normalizedUrl) seenUrls.add(normalizedUrl);
   }
 }
@@ -98,15 +101,15 @@ for (const file of files) {
   }
 
   if (meta.date) {
-    if (!isRealDate(meta.date)) fail(file, `invalid date: ${meta.date}`);
-    else if (meta.date > today) fail(file, `date must not be in the future: ${meta.date}`);
-    if (file !== `${meta.date}.md`) fail(file, `filename must match date (${meta.date}.md)`);
-    if (seenDates.has(meta.date)) fail(file, `duplicate update date: ${meta.date}`);
+    if (!isRealDate(meta.date)) fail(file, 'invalid date (expected YYYY-MM-DD)');
+    else if (meta.date > today) fail(file, 'date must not be in the future');
+    if (file !== `${meta.date}.md`) fail(file, 'filename must match date');
+    if (seenDates.has(meta.date)) fail(file, 'duplicate update date');
     seenDates.add(meta.date);
   }
 
-  if (meta.verdict && !verdicts.has(meta.verdict)) fail(file, `invalid verdict: ${meta.verdict}`);
-  if (meta.confidence && !confidenceLevels.has(meta.confidence)) fail(file, `invalid confidence: ${meta.confidence}`);
+  if (meta.verdict && !verdicts.has(meta.verdict)) fail(file, 'invalid verdict');
+  if (meta.confidence && !confidenceLevels.has(meta.confidence)) fail(file, 'invalid confidence');
   if (meta.sources) validateSources(meta.sources, file);
   if (!body) fail(file, 'editorial body must not be empty');
 }
