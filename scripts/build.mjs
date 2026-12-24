@@ -27,22 +27,20 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function safeSourceUrl(value) {
+function validateSourceUrl(value, location) {
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error('Static fallback source URL must be a valid HTTPS URL');
+    throw new Error(`${location}: source URL must be a valid HTTPS URL`);
   }
 
   if (url.protocol !== 'https:') {
-    throw new Error('Static fallback source URL must use HTTPS');
+    throw new Error(`${location}: source URL must use HTTPS`);
   }
   if (url.username || url.password) {
-    throw new Error('Static fallback source URL must not contain credentials');
+    throw new Error(`${location}: source URL must not contain credentials`);
   }
-
-  return value;
 }
 
 function formatAssessmentDate(date) {
@@ -127,7 +125,7 @@ async function injectStaticFallback(updates) {
           <article id="update-${escapeHtml(latest.date)}" class="update latest" tabindex="-1" aria-labelledby="update-title-${escapeHtml(latest.date)}">
             <div class="update-meta"><time datetime="${escapeHtml(latest.date)}">${escapeHtml(latest.date)}</time><span>Latest signal</span><a class="source-jump" href="#sources-${escapeHtml(latest.date)}">${escapeHtml(formatSourceCount(latest.sources.length))} <span aria-hidden="true">↓</span></a></div>
             <div><h3 id="update-title-${escapeHtml(latest.date)}">${escapeHtml(latest.title)}</h3>${latest.body.split('\n\n').map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join('')}
-              <div id="sources-${escapeHtml(latest.date)}" class="sources" tabindex="-1" aria-label="Sources">${latest.sources.map(source => `<a href="${escapeHtml(safeSourceUrl(source.url))}" target="_blank" rel="noreferrer"><span class="source-kind">${escapeHtml(source.kind)}</span><span>${escapeHtml(source.title)}<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in new tab)</span></span></a>`).join('')}</div>
+              <div id="sources-${escapeHtml(latest.date)}" class="sources" tabindex="-1" aria-label="Sources">${latest.sources.map(source => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noreferrer"><span class="source-kind">${escapeHtml(source.kind)}</span><span>${escapeHtml(source.title)}<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in new tab)</span></span></a>`).join('')}</div>
             </div>
             <div class="mini-score"><b>${escapeHtml(latest.score)}</b><span>${escapeHtml(latest.verdict)}</span></div>
           </article>
@@ -253,9 +251,10 @@ function parse(text, file) {
     const i = line.indexOf(':'); return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
   }));
   for (const key of ['score','capabilities','automation','compute','geopolitics']) meta[key] = Number(meta[key]);
-  meta.sources = (meta.sources || '').split(';').filter(Boolean).map(item => {
+  meta.sources = (meta.sources || '').split(';').filter(Boolean).map((item, index) => {
     const i = item.lastIndexOf('|');
     const url = resolveSourceUrl(item.slice(i + 1));
+    validateSourceUrl(url, `${file}: source #${index + 1}`);
     return { title:item.slice(0, i), url, kind:describeSource(url) };
   });
   return { ...meta, body: match[2].trim() };
