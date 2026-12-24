@@ -516,10 +516,10 @@ try {
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), credentialSource);
   try {
     await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
-    fail('static fallback builder must reject source URLs containing credentials');
+    fail('builder must reject source URLs containing credentials');
   } catch (error) {
-    if (!String(error.stderr).includes('Static fallback source URL must not contain credentials')) {
-      fail(`static fallback credential regression failed unexpectedly: ${error.message}`);
+    if (!String(error.stderr).includes(`${fixtureName}: source #1: source URL must not contain credentials`)) {
+      fail('builder must identify the rejected citation without printing its URL');
     }
   }
 
@@ -537,12 +537,38 @@ try {
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), insecureSource);
   try {
     await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
-    fail('static fallback builder must reject source URLs without HTTPS');
+    fail('builder must reject source URLs without HTTPS');
   } catch (error) {
-    if (!String(error.stderr).includes('Static fallback source URL must use HTTPS')) {
-      fail(`static fallback URL regression failed unexpectedly: ${error.message}`);
+    if (!String(error.stderr).includes(`${fixtureName}: source #1: source URL must use HTTPS`)) {
+      fail('builder must identify the citation that does not use HTTPS');
     }
   }
+
+  // An invalid archive must fail before touching a previous good build.
+  await writeFile(join(fixtureRoot, 'content/updates', fixtureName), lf);
+  await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
+  const archiveName = '2000-01-01.md';
+  const archivePath = join(fixtureRoot, 'content/updates', archiveName);
+  for (const [invalidUpdate, reason] of [
+    [credentialSource, 'must not contain credentials'],
+    [insecureSource, 'must use HTTPS'],
+    [lf.replace(firstSourceUrl, `not a URL ${marker}`), 'must be a valid HTTPS URL']
+  ]) {
+    await writeFile(archivePath, invalidUpdate.replace(/^date:.*$/m, 'date: 2000-01-01'));
+    try {
+      await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
+      fail('builder must reject invalid citations in archived assessments');
+    } catch (error) {
+      if (error.code !== 1 || !String(error.stderr).includes(`${archiveName}: source #1: source URL ${reason}`)) {
+        fail('builder must report the archive filename, citation position and reason');
+      }
+      if (`${error.stdout}${error.stderr}`.includes(marker)) fail('builder must not print rejected citation contents');
+    }
+    if (await readFile(join(fixtureRoot, 'dist/data/updates.json'), 'utf8') !== outputs[0][0]) {
+      fail('rejected archive citations must leave the previous build untouched');
+    }
+  }
+  await rm(archivePath);
 
   const futureDate = '9999-12-31';
   const futureName = `${futureDate}.md`;
