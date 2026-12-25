@@ -388,6 +388,12 @@ deepLink.history.state = timelineState;
 deepLink.listeners.get('popstate')({ type: 'popstate' });
 deepLink.listeners.get('hashchange')({ type: 'hashchange' });
 assert.equal(repeatedTarget.disclosure.open, false);
+assert.equal(repeatedLink.focused, false);
+assert.equal(deepLink.timers.size, 1);
+const timelineReturn = [...deepLink.timers.values()][0];
+assert.equal(timelineReturn.delay, 0);
+timelineReturn.callback();
+deepLink.timers.clear();
 assert.equal(repeatedLink.focused, true);
 
 deepLink.location.hash = `#update-${subsequentDate}`;
