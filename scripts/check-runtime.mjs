@@ -106,7 +106,12 @@ async function render(response, hash = '', now = `${publishedUpdates[0].date}T12
     clearTimeout: id => timers.delete(id),
     location: { hash },
     history: {
-      pushState(_state, _unused, nextHash) {
+      state: null,
+      replaceState(state) {
+        this.state = state;
+      },
+      pushState(state, _unused, nextHash) {
+        this.state = state;
         context.location.hash = nextHash;
       }
     },
@@ -121,7 +126,7 @@ async function render(response, hash = '', now = `${publishedUpdates[0].date}T12
 
   new Script(appSource, { filename: 'public/assets/app.js' }).runInNewContext(context);
   await new Promise(resolve => setImmediate(resolve));
-  return { elements, errors, timers, requests, listeners, location: context.location };
+  return { elements, errors, timers, requests, listeners, location: context.location, history: context.history };
 }
 
 function element(result, id) {
@@ -359,6 +364,38 @@ repeatedLink.focused = false;
 deepLink.listeners.get('popstate')({ type: 'popstate' });
 assert.equal(repeatedTarget.disclosure.open, false);
 assert.equal(repeatedLink.focused, true);
+
+deepLink.location.hash = '#timeline';
+let timelineState;
+deepLink.history.replaceState = state => { timelineState = state; deepLink.history.state = state; };
+const selectFromTimeline = element(deepLink, 'history').listeners.get('click');
+selectFromTimeline({
+  button: 0,
+  defaultPrevented: false,
+  preventDefault: () => {},
+  target: { closest: () => repeatedLink }
+});
+assert.equal(deepLink.location.hash, `#update-${subsequentDate}`);
+assert.equal(repeatedTarget.disclosure.open, true);
+
+deepLink.location.hash = '#timeline';
+repeatedLink.focused = false;
+deepLink.listeners.get('hashchange')({ type: 'hashchange' });
+assert.equal(repeatedTarget.disclosure.open, true);
+assert.equal(repeatedLink.focused, false);
+
+deepLink.history.state = timelineState;
+deepLink.listeners.get('popstate')({ type: 'popstate' });
+deepLink.listeners.get('hashchange')({ type: 'hashchange' });
+assert.equal(repeatedTarget.disclosure.open, false);
+assert.equal(repeatedLink.focused, true);
+
+deepLink.location.hash = `#update-${subsequentDate}`;
+deepLink.history.state = null;
+repeatedTarget.focused = false;
+deepLink.listeners.get('popstate')({ type: 'popstate' });
+assert.equal(repeatedTarget.disclosure.open, true);
+assert.equal(repeatedTarget.focused, true);
 
 const malformedDeepLink = await render({
   ok: true,
