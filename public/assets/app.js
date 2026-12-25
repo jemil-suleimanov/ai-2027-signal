@@ -258,7 +258,18 @@ function restoreHistoryIndex() {
   const disclosure = document.getElementById(selectedHistoryUpdate)?.querySelector?.('details');
   if (disclosure) disclosure.open = false;
   selectedHistoryUpdate = '';
-  selectedHistoryLink?.focus({ preventScroll: true });
+  const returnLink = selectedHistoryLink;
+  if (!location.hash) {
+    returnLink?.focus({ preventScroll: true });
+    return;
+  }
+  // Fragment navigation resets native focus after popstate. Restore it once
+  // that navigation has finished, unless the visitor has already moved on.
+  setTimeout(() => {
+    if (location.hash === '#timeline' && history.state?.signalHistoryIndex === true && !selectedHistoryUpdate) {
+      returnLink?.focus({ preventScroll: true });
+    }
+  }, 0);
 }
 
 function restoreHistoryNavigation() {
