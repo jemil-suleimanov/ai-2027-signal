@@ -252,7 +252,8 @@ function focusRequestedFragment(hash = location.hash) {
 }
 
 function restoreHistoryIndex() {
-  if (location.hash || !selectedHistoryUpdate) return;
+  if (!selectedHistoryUpdate) return;
+  if (location.hash && (location.hash !== '#timeline' || history.state?.signalHistoryIndex !== true)) return;
 
   const disclosure = document.getElementById(selectedHistoryUpdate)?.querySelector?.('details');
   if (disclosure) disclosure.open = false;
@@ -261,8 +262,7 @@ function restoreHistoryIndex() {
 }
 
 function restoreHistoryNavigation() {
-  if (location.hash) focusRequestedFragment();
-  else restoreHistoryIndex();
+  if (!focusRequestedFragment()) restoreHistoryIndex();
 }
 
 function focusHistoryLink(event) {
@@ -273,6 +273,10 @@ function focusHistoryLink(event) {
 
   event.preventDefault();
   selectedHistoryLink = link;
+  if (location.hash === '#timeline') {
+    // Mark this specific entry; ordinary clicks on Timeline should not steal focus.
+    history.replaceState({ ...history.state, signalHistoryIndex: true }, '');
+  }
   if (location.hash !== hash) history.pushState(null, '', hash);
   focusRequestedUpdate(hash);
 }
