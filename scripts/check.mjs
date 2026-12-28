@@ -1,4 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { resolveSourceUrl } from './source-provenance.mjs';
 
 const dir = new URL('../content/updates/', import.meta.url);
 const required = ['date','title','score','verdict','confidence','capabilities','automation','compute','geopolitics','model','model_note','scenario_marker','scenario_date','reality_marker','sources'];
@@ -69,7 +70,7 @@ function validateSources(value, file) {
       const url = new URL(rawUrl);
       if (url.protocol !== 'https:') fail(file, `${sourceLocation}: source URL must use HTTPS`);
       else if (url.username || url.password) fail(file, `${sourceLocation}: source URL must not contain credentials`);
-      else normalizedUrl = url.href;
+      else normalizedUrl = new URL(resolveSourceUrl(rawUrl)).href;
     } catch {
       fail(file, `${sourceLocation}: invalid source URL`);
     }
