@@ -41,6 +41,7 @@ function validateSourceUrl(value, location) {
   if (url.username || url.password) {
     throw new Error(`${location}: source URL must not contain credentials`);
   }
+  return url.href;
 }
 
 function formatAssessmentDate(date) {
@@ -251,10 +252,14 @@ function parse(text, file) {
     const i = line.indexOf(':'); return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
   }));
   for (const key of ['score','capabilities','automation','compute','geopolitics']) meta[key] = Number(meta[key]);
-  meta.sources = (meta.sources || '').split(';').filter(Boolean).map((item, index) => {
+  const seenUrls = new Set();
+  meta.sources = (meta.sources || '').split(';').map(item => item.trim()).filter(Boolean).map((item, index) => {
     const i = item.lastIndexOf('|');
-    const url = resolveSourceUrl(item.slice(i + 1));
-    validateSourceUrl(url, `${file}: source #${index + 1}`);
+    const url = resolveSourceUrl(item.slice(i + 1).trim());
+    const location = `${file}: source #${index + 1}`;
+    const canonicalUrl = validateSourceUrl(url, location);
+    if (seenUrls.has(canonicalUrl)) throw new Error(`${location}: duplicate source URL`);
+    seenUrls.add(canonicalUrl);
     return { title:item.slice(0, i), url, kind:describeSource(url) };
   });
   return { ...meta, body: match[2].trim() };

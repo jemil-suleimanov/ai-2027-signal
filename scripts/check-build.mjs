@@ -486,6 +486,18 @@ try {
   }
 
   const marker = 'synthetic-redaction-marker';
+  const movedSourceCollision = lf.replace(/^sources:.*$/m,
+    'sources: Legacy citation| https://api-docs.deepseek.com/news/news251017 ;Current citation|https://api-docs.deepseek.com/news/news261017/');
+  await writeFile(join(fixtureRoot, 'content/updates', fixtureName), movedSourceCollision);
+  try {
+    await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/check.mjs')]);
+    fail('content validation must reject citations that resolve to the same URL');
+  } catch (error) {
+    if (error.code !== 1 || !String(error.stderr).includes(`${fixtureName}: source #2: duplicate source URL`)) {
+      fail('content validation must identify the duplicate resolved citation by position');
+    }
+  }
+
   const credentialSource = lf.replace(firstSourceUrl, `https://fixture-user:${marker}@example.com/evidence`);
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), credentialSource);
   try {
@@ -556,16 +568,18 @@ try {
   const archiveName = '2000-01-01.md';
   const archivePath = join(fixtureRoot, 'content/updates', archiveName);
   for (const [invalidUpdate, reason] of [
-    [credentialSource, 'must not contain credentials'],
-    [insecureSource, 'must use HTTPS'],
-    [lf.replace(firstSourceUrl, `not a URL ${marker}`), 'must be a valid HTTPS URL']
+    [credentialSource, 'source #1: source URL must not contain credentials'],
+    [insecureSource, 'source #1: source URL must use HTTPS'],
+    [lf.replace(firstSourceUrl, `not a URL ${marker}`), 'source #1: source URL must be a valid HTTPS URL'],
+    [duplicateSource, `source #${sourceLine.split(';').filter(Boolean).length + 1}: duplicate source URL`],
+    [movedSourceCollision, 'source #2: duplicate source URL']
   ]) {
     await writeFile(archivePath, invalidUpdate.replace(/^date:.*$/m, 'date: 2000-01-01'));
     try {
       await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
       fail('builder must reject invalid citations in archived assessments');
     } catch (error) {
-      if (error.code !== 1 || !String(error.stderr).includes(`${archiveName}: source #1: source URL ${reason}`)) {
+      if (error.code !== 1 || !String(error.stderr).includes(`${archiveName}: ${reason}`)) {
         fail('builder must report the archive filename, citation position and reason');
       }
       if (`${error.stdout}${error.stderr}`.includes(marker)) fail('builder must not print rejected citation contents');
