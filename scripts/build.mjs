@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rm, cp, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { assessmentDateError } from './assessment-date.mjs';
 import { describeSource, resolveSourceUrl } from './source-provenance.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -8,6 +9,7 @@ const contentDir = join(root, 'content/updates');
 const dist = join(root, 'dist');
 const versionedAssets = ['assets/styles.css', 'assets/resilience.css', 'assets/app.js'];
 const siteUrl = 'https://jemil-suleimanov.github.io/ai-2027-signal/';
+const today = new Date().toISOString().slice(0, 10);
 
 function escapeXml(value) {
   return String(value)
@@ -251,6 +253,8 @@ function parse(text, file) {
   const meta = Object.fromEntries(match[1].split('\n').filter(Boolean).map(line => {
     const i = line.indexOf(':'); return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
   }));
+  const dateError = assessmentDateError(meta.date, file, today);
+  if (dateError) throw new Error(`${file}: ${dateError}`);
   for (const key of ['score','capabilities','automation','compute','geopolitics']) meta[key] = Number(meta[key]);
   const seenUrls = new Set();
   meta.sources = (meta.sources || '').split(';').map(item => item.trim()).filter(Boolean).map((item, index) => {
