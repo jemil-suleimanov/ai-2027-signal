@@ -341,16 +341,18 @@ try {
   await cp(join(root, 'scripts/build.mjs'), join(fixtureRoot, 'scripts/build.mjs'));
   await cp(join(root, 'scripts/check.mjs'), join(fixtureRoot, 'scripts/check.mjs'));
   await cp(join(root, 'scripts/source-provenance.mjs'), join(fixtureRoot, 'scripts/source-provenance.mjs'));
+  await cp(join(root, 'scripts/assessment-date.mjs'), join(fixtureRoot, 'scripts/assessment-date.mjs'));
   const fixtureName = (await readdir(join(root, 'content/updates')))
     .filter(file => /^\d{4}-\d{2}-\d{2}\.md$/.test(file)).sort().at(-1);
   const lf = (await readFile(join(root, 'content/updates', fixtureName), 'utf8')).replaceAll('\r\n', '\n');
+  const readFixtureOutput = () => Promise.all(['data/updates.json', 'feed.xml', 'sitemap.xml', 'robots.txt', 'index.html']
+    .map(file => readFile(join(fixtureRoot, 'dist', file), 'utf8')));
   const outputs = [];
   for (const text of [lf, lf.replaceAll('\n', '\r\n')]) {
     await writeFile(join(fixtureRoot, 'content/updates', fixtureName), text);
     await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/check.mjs')]);
     await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
-    outputs.push(await Promise.all(['data/updates.json', 'feed.xml', 'sitemap.xml', 'robots.txt', 'index.html']
-      .map(file => readFile(join(fixtureRoot, 'dist', file), 'utf8'))));
+    outputs.push(await readFixtureOutput());
   }
   if (outputs[0].some((output, index) => output !== outputs[1][index])) {
     fail('LF and CRLF content must produce identical generated output');
@@ -589,6 +591,33 @@ try {
     }
   }
   await rm(archivePath);
+
+  for (const [invalidName, date, reason] of [
+    ['2000-02-30.md', '2000-02-30', 'invalid date (expected YYYY-MM-DD)'],
+    ['9999-12-31.md', '9999-12-31', 'date must not be in the future'],
+    [archiveName, fixtureName.slice(0, -3), 'filename must match date'],
+    [archiveName, 'synthetic-date-marker', 'invalid date (expected YYYY-MM-DD)']
+  ]) {
+    const invalidPath = join(fixtureRoot, 'content/updates', invalidName);
+    await writeFile(invalidPath, lf.replace(/^date:.*$/m, `date: ${date}`));
+    try {
+      await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
+      fail('builder must reject an invalid assessment date');
+    } catch (error) {
+      if (error.code !== 1 || !String(error.stderr).includes(`${invalidName}: ${reason}`)) {
+        fail('builder must report the affected file and the date validation reason');
+      }
+      if (`${error.stdout}${error.stderr}`.includes('synthetic-date-marker')) {
+        fail('builder must not print rejected date values');
+      }
+    } finally {
+      await rm(invalidPath);
+    }
+    const output = await readFixtureOutput();
+    if (output.some((value, index) => value !== outputs[0][index])) {
+      fail('rejected assessment dates must leave the previous build untouched');
+    }
+  }
 
   const futureDate = '9999-12-31';
   const futureName = `${futureDate}.md`;

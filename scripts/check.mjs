@@ -1,4 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { assessmentDateError } from './assessment-date.mjs';
 import { resolveSourceUrl } from './source-provenance.mjs';
 
 const dir = new URL('../content/updates/', import.meta.url);
@@ -37,12 +38,6 @@ function parseFrontmatter(text, file) {
   }
 
   return { meta, body: match[2].trim() };
-}
-
-function isRealDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
 
 function validateSources(value, file) {
@@ -102,9 +97,8 @@ for (const file of files) {
   }
 
   if (meta.date) {
-    if (!isRealDate(meta.date)) fail(file, 'invalid date (expected YYYY-MM-DD)');
-    else if (meta.date > today) fail(file, 'date must not be in the future');
-    if (file !== `${meta.date}.md`) fail(file, 'filename must match date');
+    const dateError = assessmentDateError(meta.date, file, today);
+    if (dateError) fail(file, dateError);
     if (seenDates.has(meta.date)) fail(file, 'duplicate update date');
     seenDates.add(meta.date);
   }
