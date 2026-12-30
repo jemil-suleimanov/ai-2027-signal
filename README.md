@@ -38,7 +38,7 @@ npm run dev
 
 No runtime framework or external client dependency is used. The build script turns Markdown frontmatter into static JSON; GitHub Pages serves the result.
 
-The same build also publishes `feed.xml`, a dependency-free Atom feed with one entry per dated assessment. Feed readers discover it through the page metadata.
+The same build also publishes `feed.xml`, a dependency-free Atom feed with one entry per dated assessment. Each entry contains the published assessment and its citations for reading without opening the site. Preserve Atom entry IDs and links when changing the feed format. Feed readers discover it through the page metadata.
 
 ## Independence
 

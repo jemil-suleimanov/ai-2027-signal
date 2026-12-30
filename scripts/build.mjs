@@ -143,6 +143,11 @@ function buildAtomFeed(updates) {
   const entries = updates.map(update => {
     const entryUrl = `${siteUrl}#update-${update.date}`;
     const published = `${update.date}T00:00:00Z`;
+    const body = update.body.split('\n\n').map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join('\n');
+    const sources = update.sources.map(source =>
+      `<li><a href="${escapeHtml(source.url)}" rel="noreferrer">${escapeHtml(source.title)}</a> — ${escapeHtml(source.kind)}</li>`
+    ).join('\n');
+    const content = `<p><strong>${escapeHtml(update.score)}/100 · ${escapeHtml(update.verdict)}</strong> · Evidence confidence: ${escapeHtml(update.confidence)}</p>\n${body}\n<p><strong>Sources</strong></p>\n<ul>\n${sources}\n</ul>`;
 
     return `  <entry>
     <title>${escapeXml(update.title)}</title>
@@ -151,6 +156,7 @@ function buildAtomFeed(updates) {
     <published>${published}</published>
     <updated>${published}</updated>
     <summary>${escapeXml(`${update.score}/100 · ${update.verdict} · ${update.model_note}`)}</summary>
+    <content type="html">${escapeXml(content)}</content>
   </entry>`;
   }).join('\n');
 
