@@ -299,13 +299,25 @@ if (updatesBuffer) {
 
       if (feedBuffer) {
         const feed = feedBuffer.toString('utf8');
-        const entryCount = (feed.match(/<entry>/g) || []).length;
+        const entries = [...feed.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(match => match[1]);
         if (!feed.startsWith('<?xml version="1.0" encoding="utf-8"?>')) fail('feed.xml must declare UTF-8 XML');
         if (!feed.includes('<feed xmlns="http://www.w3.org/2005/Atom">')) fail('feed.xml must be an Atom feed');
-        if (entryCount !== updates.length) fail('feed entry count must match generated updates');
+        if (entries.length !== updates.length) fail('feed entry count must match generated updates');
         if (!feed.includes(`<updated>${updates[0].date}T00:00:00Z</updated>`)) fail('feed updated date must match the latest assessment');
-        for (const update of updates) {
-          if (!feed.includes(`#update-${update.date}`)) fail(`feed is missing the ${update.date} assessment link`);
+        for (const [index, update] of updates.entries()) {
+          const entry = entries[index] ?? '';
+          const url = `https://jemil-suleimanov.github.io/ai-2027-signal/#update-${update.date}`;
+          if (!entry.includes(`<id>${url}</id>`) || !entry.includes(`<link href="${url}" />`)) {
+            fail(`feed must retain the ${update.date} entry ID and link`);
+          }
+          const content = entry.match(/<content type="html">([^<]+)<\/content>/)?.[1] ?? '';
+          const paragraphCount = update.body.split('\n\n').length + 2;
+          if ((content.match(/&lt;p&gt;/g) || []).length !== paragraphCount ||
+              !content.includes(`Evidence confidence: ${update.confidence}`) ||
+              (content.match(/&lt;a href=&quot;https:\/\//g) || []).length !== update.sources.length ||
+              (content.match(/rel=&quot;noreferrer&quot;/g) || []).length !== update.sources.length) {
+            fail(`feed must include the ${update.date} assessment text and citations as escaped HTML`);
+          }
         }
       }
 
@@ -460,7 +472,7 @@ try {
   }
 
   const hostileMarkup = '<img src=x onerror=alert(1)>';
-  const hostileUpdate = lf.replace(/^title:\s*(.+)$/m, `title: ${hostileMarkup}`);
+  const hostileUpdate = lf.replace(/^title:\s*(.+)$/m, `title: ${hostileMarkup}`) + `\n\n${hostileMarkup}\n`;
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), hostileUpdate);
   await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
   const hostileHtml = await readFile(join(fixtureRoot, 'dist/index.html'), 'utf8');
@@ -469,6 +481,12 @@ try {
   }
   if (!hostileHtml.includes('&lt;img src=x onerror=alert(1)&gt;')) {
     fail('static fallback must retain escaped editorial text');
+  }
+  const hostileFeedContent = (await readFile(join(fixtureRoot, 'dist/feed.xml'), 'utf8'))
+    .match(/<content type="html">([^<]+)<\/content>/)?.[1] ?? '';
+  if (!hostileFeedContent.includes('&amp;lt;img src=x onerror=alert(1)&amp;gt;') ||
+      hostileFeedContent.includes('&lt;img src=x onerror=alert(1)&gt;')) {
+    fail('feed content must escape editorial text for both HTML and XML');
   }
 
   const sourceLine = lf.match(/^sources:\s*(.+)$/m)?.[1] || '';
