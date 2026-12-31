@@ -83,7 +83,8 @@ function describeTrackChange(current, previous) {
 
 function replaceOnce(html, before, after) {
   if (!html.includes(before)) throw new Error(`index.html: missing fallback marker: ${before}`);
-  return html.replace(before, after);
+  // Insert escaped editorial content literally, including dollar sequences.
+  return html.replace(before, () => after);
 }
 
 async function injectStaticFallback(updates) {

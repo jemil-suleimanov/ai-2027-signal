@@ -471,6 +471,16 @@ try {
     }
   }
 
+  const currencyText = 'Cost notation: $$; budget: $20.';
+  const currencyUpdate = lf.trimEnd().replace(/^title:.*$/m, () => `title: ${currencyText}`) + `\n\n${currencyText}\n`;
+  await writeFile(join(fixtureRoot, 'content/updates', fixtureName), currencyUpdate);
+  await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
+  const currencyHtml = await readFile(join(fixtureRoot, 'dist/index.html'), 'utf8');
+  if (!currencyHtml.includes(`<h2 id="week-title">${currencyText}</h2>`) ||
+      !currencyHtml.includes(`<p>${currencyText}</p>`)) {
+    fail('static fallback must preserve literal dollar signs in assessment titles and prose');
+  }
+
   const hostileMarkup = '<img src=x onerror=alert(1)>';
   const hostileUpdate = lf.replace(/^title:\s*(.+)$/m, `title: ${hostileMarkup}`) + `\n\n${hostileMarkup}\n`;
   await writeFile(join(fixtureRoot, 'content/updates', fixtureName), hostileUpdate);
