@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { assessmentDateError } from './assessment-date.mjs';
 import { describeSource, resolveSourceUrl } from './source-provenance.mjs';
+import { invalidXmlLine } from './xml-text.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const contentDir = join(root, 'content/updates');
@@ -254,6 +255,8 @@ async function versionAssetReferences() {
 }
 
 function parse(text, file) {
+  const invalidLine = invalidXmlLine(text);
+  if (invalidLine !== null) throw new Error(`${file}: unsupported XML character at line ${invalidLine}`);
   text = text.replaceAll('\r\n', '\n');
   const match = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) throw new Error(`${file}: missing frontmatter`);

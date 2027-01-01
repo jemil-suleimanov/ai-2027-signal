@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { assessmentDateError } from './assessment-date.mjs';
 import { resolveSourceUrl } from './source-provenance.mjs';
+import { invalidXmlLine } from './xml-text.mjs';
 
 const dir = new URL('../content/updates/', import.meta.url);
 const required = ['date','title','score','verdict','confidence','capabilities','automation','compute','geopolitics','model','model_note','scenario_marker','scenario_date','reality_marker','sources'];
@@ -81,6 +82,11 @@ if (!files.length) fail('content/updates', 'no dated updates found');
 const seenDates = new Set();
 for (const file of files) {
   const text = await readFile(new URL(file, dir), 'utf8');
+  const invalidLine = invalidXmlLine(text);
+  if (invalidLine !== null) {
+    fail(file, `unsupported XML character at line ${invalidLine}`);
+    continue;
+  }
   const parsed = parseFrontmatter(text, file);
   if (!parsed) continue;
 
