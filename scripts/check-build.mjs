@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { describeSource, resolveSourceUrl, sourceKinds } from './source-provenance.mjs';
+import { invalidXmlLine } from './xml-text.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const dist = join(root, 'dist');
@@ -354,6 +355,7 @@ try {
   await cp(join(root, 'scripts/check.mjs'), join(fixtureRoot, 'scripts/check.mjs'));
   await cp(join(root, 'scripts/source-provenance.mjs'), join(fixtureRoot, 'scripts/source-provenance.mjs'));
   await cp(join(root, 'scripts/assessment-date.mjs'), join(fixtureRoot, 'scripts/assessment-date.mjs'));
+  await cp(join(root, 'scripts/xml-text.mjs'), join(fixtureRoot, 'scripts/xml-text.mjs'));
   const fixtureName = (await readdir(join(root, 'content/updates')))
     .filter(file => /^\d{4}-\d{2}-\d{2}\.md$/.test(file)).sort().at(-1);
   const lf = (await readFile(join(root, 'content/updates', fixtureName), 'utf8')).replaceAll('\r\n', '\n');
@@ -597,6 +599,30 @@ try {
   await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts/build.mjs')]);
   const archiveName = '2000-01-01.md';
   const archivePath = join(fixtureRoot, 'content/updates', archiveName);
+  if (invalidXmlLine('Tabs\t, newlines\r\n, accents café, and supplementary text 🧪.') !== null ||
+      invalidXmlLine('first\r\nsecond\u000B') !== 2 ||
+      invalidXmlLine('first\nsecond\uFFFE') !== 2) {
+    fail('XML character validation must retain valid Unicode and identify the first invalid line');
+  }
+  const invalidXmlText = `\n\nSynthetic XML test: \u000B\uFFFE.\n`;
+  await writeFile(archivePath, lf.replace(/^date:.*$/m, 'date: 2000-01-01') + invalidXmlText);
+  for (const script of ['check.mjs', 'build.mjs']) {
+    try {
+      await promisify(execFile)(process.execPath, [join(fixtureRoot, 'scripts', script)]);
+      fail(`${script} must reject text that cannot be represented in XML 1.0`);
+    } catch (error) {
+      if (error.code !== 1 || !String(error.stderr).includes(`${archiveName}: unsupported XML character at line `) ||
+          String(error.stderr).includes('Synthetic XML test')) {
+        fail(`${script} must report the affected file and line without logging the rejected text`);
+      }
+    }
+  }
+  await rm(archivePath);
+  const afterInvalidXml = await readFixtureOutput();
+  if (afterInvalidXml.some((value, index) => value !== outputs[0][index])) {
+    fail('XML-incompatible text must leave the previous build untouched');
+  }
+
   for (const [invalidUpdate, reason] of [
     [credentialSource, 'source #1: source URL must not contain credentials'],
     [insecureSource, 'source #1: source URL must use HTTPS'],
